@@ -4,13 +4,35 @@ on:
   workflow_dispatch:
 
 jobs:
-  terminal:
+ terminal:
     runs-on: ubuntu-latest
+    timeout-minutes: 360
 
     steps:
       - name: Start Debian Container
         run: |
-          docker run -d --name debian debian:stable sleep infinity
+          docker pull debian:stable
+          docker run -d --name debian \
+            --hostname debian \
+            debian:stable \
+            sleep infinity
+
+      - name: Install Packages in Debian
+        run: |
+          docker exec debian bash -c "
+            apt update &&
+            apt install -y git curl nano vim htop wget procps ca-certificates
+          "
+
+      - name: Show Debian Info
+        run: |
+          docker exec debian bash -c "
+            cat /etc/os-release
+            uname -a
+            bash --version
+            pwd
+            ls -la
+          "
 
       - name: Install tmate
         run: |
@@ -19,30 +41,14 @@ jobs:
 
       - name: Start SSH Session
         run: |
+          echo "Starting tmate..."
           tmate -F
-          
-      - name: Show Debian Info
-        run: |
-          cat /etc/os-release
-          uname -a
 
-      - name: Update System
-        run: |
-          apt update
-          apt install -y git curl nano vim htop
-
-      - name: Interactive Style
-        run: |
-          echo "Welcome to Debian!"
-          bash --version
-          ls -la
-          pwd
-
-        - name: Keep Terminal Alive (6 Hours)
+      - name: Keep Runner Alive (6 Hours)
+        if: always()
         run: |
           for ((i=6; i>0; i--)); do
             echo "⏳ $i hour(s) remaining..."
             sleep 3600
           done
-          echo "Session finished."
-          
+          echo "✅ Session finished."
